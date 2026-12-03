@@ -1,10 +1,31 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 // Some deployment adapters inspect next.config before invoking the build script.
 if (!fs.existsSync('reference/static-assets.json')) {
   execFileSync(process.execPath, ['scripts/prepare-assets.mjs'], { stdio: 'inherit' });
 }
-const { prefix } = JSON.parse(fs.readFileSync('reference/static-assets.json', 'utf8'));
+const { prefix, files } = JSON.parse(fs.readFileSync('reference/static-assets.json', 'utf8'));
+const assetsIndex = JSON.parse(fs.readFileSync('reference/assets.json', 'utf8'));
+
+const dynamicChunkRewrites = Object.entries(assetsIndex)
+  .filter(([url]) => url.startsWith('https://kota.co.uk/_next/static/chunks/'))
+  .map(([url, refPath]) => {
+    const pathname = new URL(url).pathname;
+    if (/[()[\]]/.test(pathname)) return null;
+    const destination = files?.[path.basename(refPath)];
+    return destination ? { source: pathname, destination } : null;
+  })
+  .filter(Boolean);
+
+// Dynamic webpack chunk stored under __files by sha256(url)
+const dynamicChunkDest = files?.['f660f8a10a21dbbfb7ba3e37ffacf86374832d47832277299c962eaa9963fc20.js'];
+if (dynamicChunkDest) {
+  dynamicChunkRewrites.push({
+    source: '/_next/static/chunks/8627a13e.4b33fc07b2048edf.js',
+    destination: dynamicChunkDest,
+  });
+}
 /** Keep captured assets on the static CDN, outside the server function. */
 const config = {
   poweredByHeader: false,
@@ -18,6 +39,8 @@ const config = {
   async rewrites() {
     return {
       beforeFiles: [
+        // 0. Exact captured /_next/static/chunks/* assets (including dynamic/RSC chunks without ?replica=)
+        ...dynamicChunkRewrites,
         // 1. Captured replica assets requested by captured pages with ?replica=
         {
           source: '/_next/static/:asset*',
