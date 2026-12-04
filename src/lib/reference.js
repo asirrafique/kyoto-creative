@@ -1038,6 +1038,23 @@ function removeTestimonialsHtml(html) {
   throw new Error('Testimonial section closing tag was not found in HTML');
 }
 
+function removeSectionByClassHtml(html, className) {
+  const marker = `class="${className}"`;
+  const markerIndex = html.indexOf(marker);
+  if (markerIndex < 0) return html;
+  const start = html.lastIndexOf('<section', markerIndex);
+  if (start < 0) return html;
+  const tags = /<\/?section\b[^>]*>/gi;
+  tags.lastIndex = start;
+  let depth = 0;
+  let match;
+  while ((match = tags.exec(html))) {
+    depth += match[0].startsWith('</') ? -1 : 1;
+    if (depth === 0) return html.slice(0, start) + html.slice(tags.lastIndex);
+  }
+  return html;
+}
+
 /** Flight text rows carry UTF-8 byte lengths, not newline-delimited JSON. */
 const lazyImageDimensions = new Map([
   ['/seven-gate-before-after.png', [655, 368]],
@@ -1365,13 +1382,61 @@ export function localizeFlight(text, route) {
         row = prefix + JSON.stringify(document) + (row.endsWith('\n') ? '\n' : '');
       }
     }
-    if ((route === '/b2b-tech-software-saas' || route === '/healthcare' || route === '/retail') && row.includes('Testimonials_testimonials__l4UZd')) {
+    if ((route === '/b2b-tech-software-saas' || route === '/healthcare' || route === '/media-entertainment' || route === '/retail') && row.includes('Testimonials_testimonials__l4UZd')) {
       const prefix = row.match(/^(\d+:)/)?.[1];
       if (!prefix) throw new Error('Testimonial Flight row has an unexpected format');
       const document = JSON.parse(row.slice(prefix.length));
       if (removeFlightElements(document, 'Testimonials_testimonials__l4UZd') !== 1) {
         throw new Error('Testimonial section was not found in Flight data');
       }
+      row = prefix + JSON.stringify(document) + (row.endsWith('\n') ? '\n' : '');
+    }
+    if ((route === '/agencies' || route === '/agencies/') && row.includes('RelatedPosts_relatedPosts__xfLkb')) {
+      const prefix = row.match(/^(\d+:)/)?.[1];
+      if (!prefix) throw new Error('Related articles Flight row has an unexpected format');
+      const document = JSON.parse(row.slice(prefix.length));
+      removeFlightElements(document, 'RelatedPosts_relatedPosts__xfLkb');
+      row = prefix + JSON.stringify(document) + (row.endsWith('\n') ? '\n' : '');
+    }
+    if ((route === '/b2b-tech-software-saas' || route === '/b2b-tech-software-saas/') && row.includes('RelatedPosts_relatedPosts__xfLkb')) {
+      const prefix = row.match(/^(\d+:)/)?.[1];
+      if (!prefix) throw new Error('Related articles Flight row has an unexpected format');
+      const document = JSON.parse(row.slice(prefix.length));
+      removeFlightElements(document, 'RelatedPosts_relatedPosts__xfLkb');
+      row = prefix + JSON.stringify(document) + (row.endsWith('\n') ? '\n' : '');
+    }
+    if ((route === '/b2b-transformation' || route === '/b2b-transformation/') && row.includes('RelatedPosts_relatedPosts__xfLkb')) {
+      const prefix = row.match(/^(\d+:)/)?.[1];
+      if (!prefix) throw new Error('Related articles Flight row has an unexpected format');
+      const document = JSON.parse(row.slice(prefix.length));
+      removeFlightElements(document, 'RelatedPosts_relatedPosts__xfLkb');
+      row = prefix + JSON.stringify(document) + (row.endsWith('\n') ? '\n' : '');
+    }
+    if ((route === '/healthcare' || route === '/healthcare/') && row.includes('Statistics_statistics__op_op')) {
+      const prefix = row.match(/^(\d+:)/)?.[1];
+      if (!prefix) throw new Error('Our results Flight row has an unexpected format');
+      const document = JSON.parse(row.slice(prefix.length));
+      removeFlightElements(document, 'Statistics_statistics__op_op');
+      removeFlightElements(document, 'RelatedProjects_relatedProjects__opNhl');
+      removeFlightElements(document, 'RelatedPosts_relatedPosts__xfLkb');
+      row = prefix + JSON.stringify(document) + (row.endsWith('\n') ? '\n' : '');
+    }
+    if ((route === '/media-entertainment' || route === '/media-entertainment/') && row.includes('Statistics_statistics__op_op')) {
+      const prefix = row.match(/^(\d+:)/)?.[1];
+      if (!prefix) throw new Error('Our results Flight row has an unexpected format');
+      const document = JSON.parse(row.slice(prefix.length));
+      removeFlightElements(document, 'Statistics_statistics__op_op');
+      removeFlightElements(document, 'RelatedProjects_relatedProjects__opNhl');
+      removeFlightElements(document, 'RelatedPosts_relatedPosts__xfLkb');
+      row = prefix + JSON.stringify(document) + (row.endsWith('\n') ? '\n' : '');
+    }
+    if ((route === '/retail' || route === '/retail/') && row.includes('Statistics_statistics__op_op')) {
+      const prefix = row.match(/^(\d+:)/)?.[1];
+      if (!prefix) throw new Error('Our results Flight row has an unexpected format');
+      const document = JSON.parse(row.slice(prefix.length));
+      removeFlightElements(document, 'Statistics_statistics__op_op');
+      removeFlightElements(document, 'RelatedProjects_relatedProjects__opNhl');
+      removeFlightElements(document, 'RelatedPosts_relatedPosts__xfLkb');
       row = prefix + JSON.stringify(document) + (row.endsWith('\n') ? '\n' : '');
     }
     row = replaceWebDesignFaqFlightRow(row);
@@ -1915,7 +1980,7 @@ function localizeDocument(html, route) {
   if (route === '/service/autonomous-ai-agents-copilots') html = replaceSeoGeoCopy(html);
   if (route === '/service/workflow-orchestration-api-integration') html = replaceCopywritingCopy(html);
   if (route === '/service/intelligent-document-data-processing') html = replaceSitecareCopy(html);
-  if (route === '/b2b-tech-software-saas' || route === '/healthcare' || route === '/retail') html = removeTestimonialsHtml(html);
+  if (route === '/b2b-tech-software-saas' || route === '/healthcare' || route === '/media-entertainment' || route === '/retail') html = removeTestimonialsHtml(html);
   if (route === '/contact') html = replaceContactNewsletterCopy(html);
   html = replaceWebDesignProcessHtml(html);
   html = replaceGrowthMarketingProcessHtml(html);
@@ -1927,6 +1992,30 @@ function localizeDocument(html, route) {
     html = replaceContactEmailsHtml(html);
     html = removeCareersEmailHtml(html);
     html = html.replace('<section class="Hero_hero___ImMv">', '<section class="Hero_hero___ImMv"><h1 class="visually-hidden">Let’s Talk About Your Next Project</h1>');
+  }
+  if (route === '/agencies' || route === '/agencies/') {
+    html = html.replace(/<section class="RelatedPosts_relatedPosts__xfLkb">[\s\S]*?<\/section>/g, '');
+  }
+  if (route === '/b2b-tech-software-saas' || route === '/b2b-tech-software-saas/') {
+    html = html.replace(/<section class="RelatedPosts_relatedPosts__xfLkb">[\s\S]*?<\/section>/g, '');
+  }
+  if (route === '/b2b-transformation' || route === '/b2b-transformation/') {
+    html = html.replace(/<section class="RelatedPosts_relatedPosts__xfLkb">[\s\S]*?<\/section>/g, '');
+  }
+  if (route === '/healthcare' || route === '/healthcare/') {
+    html = removeSectionByClassHtml(html, 'Statistics_statistics__op_op');
+    html = removeSectionByClassHtml(html, 'RelatedProjects_relatedProjects__opNhl');
+    html = removeSectionByClassHtml(html, 'RelatedPosts_relatedPosts__xfLkb');
+  }
+  if (route === '/media-entertainment' || route === '/media-entertainment/') {
+    html = removeSectionByClassHtml(html, 'Statistics_statistics__op_op');
+    html = removeSectionByClassHtml(html, 'RelatedProjects_relatedProjects__opNhl');
+    html = removeSectionByClassHtml(html, 'RelatedPosts_relatedPosts__xfLkb');
+  }
+  if (route === '/retail' || route === '/retail/') {
+    html = removeSectionByClassHtml(html, 'Statistics_statistics__op_op');
+    html = removeSectionByClassHtml(html, 'RelatedProjects_relatedProjects__opNhl');
+    html = removeSectionByClassHtml(html, 'RelatedPosts_relatedPosts__xfLkb');
   }
   if (route === '/our-agency' || route === '/agency') {
     html = html.replace('<h1><span class="MaskInUp_container__0AW5i" data-fill="false"><div><span><i></i>Agency</span></div></span></h1>', '<h1><span class="MaskInUp_container__0AW5i" data-fill="false"><div><span><i></i>The Agency Behind the Work</span></div></span></h1>');
@@ -3335,6 +3424,7 @@ export async function documentResponse(request, route) {
     ? '<style>' +
       '.Statistics_statistics__op_op, ' +
       '.RelatedProjects_relatedProjects__opNhl, ' +
+      '.RelatedPosts_relatedPosts__xfLkb, ' +
       '.Testimonials_testimonials__l4UZd {' +
       '  display: none !important;' +
       '}' +
@@ -3344,13 +3434,43 @@ export async function documentResponse(request, route) {
     ? '<style>' +
       '.Statistics_statistics__op_op, ' +
       '.RelatedProjects_relatedProjects__opNhl' +
+      (route.startsWith('/b2b-tech-software-saas') ? ', .RelatedPosts_relatedPosts__xfLkb' : '') +
+      (route.startsWith('/b2b-transformation') ? ', .RelatedPosts_relatedPosts__xfLkb' : '') +
       (route.startsWith('/b2b-transformation') ? ', .Testimonials_testimonials__l4UZd' : '') +
       ' {' +
       '  display: none !important;' +
       '}' +
       '</style>'
     : '';
-  html = html.replace('<head>', '<head>' + blogPageStyle + agenciesPageStyle + b2bTechPageStyle + partnersStyle + homepageFooterStyle + serviceHeroLabelStyle + processStyle + contactEmailStyle + agencyEmailStyle + brandStrategyResultsStyle + brandStrategyTestimonialsStyle + toneHeadlineStyle + brandIdentityHeadlineStyle + creativeWebDesignHeadlineStyle + webDevelopmentHeadlineStyle + wordPressCmsHeadlineStyle + seoGeoHeadlineStyle + copywritingHeadlineStyle + sitecareHeadlineStyle + leadcourtQuoteStyle + pilot88MockupStyle + leadcourtMockupStyle + interactHeroStyle + greenSquareBannersStyle + johnRuggieriVideoStyle + lazyImageLayoutStyle + '<base href="' + base + '">' + boot);
+  const healthcarePageStyle = (route === '/healthcare' || route === '/healthcare/')
+    ? '<style>' +
+      '.Statistics_statistics__op_op, ' +
+      '.RelatedProjects_relatedProjects__opNhl, ' +
+      '.RelatedPosts_relatedPosts__xfLkb {' +
+      '  display: none !important;' +
+      '}' +
+      '</style>'
+    : '';
+  const mediaEntertainmentPageStyle = (route === '/media-entertainment' || route === '/media-entertainment/')
+    ? '<style>' +
+      '.Statistics_statistics__op_op, ' +
+      '.RelatedProjects_relatedProjects__opNhl, ' +
+      '.RelatedPosts_relatedPosts__xfLkb, ' +
+      '.Testimonials_testimonials__l4UZd {' +
+      '  display: none !important;' +
+      '}' +
+      '</style>'
+    : '';
+  const retailPageStyle = (route === '/retail' || route === '/retail/')
+    ? '<style>' +
+      '.Statistics_statistics__op_op, ' +
+      '.RelatedProjects_relatedProjects__opNhl, ' +
+      '.RelatedPosts_relatedPosts__xfLkb {' +
+      '  display: none !important;' +
+      '}' +
+      '</style>'
+    : '';
+  html = html.replace('<head>', '<head>' + blogPageStyle + agenciesPageStyle + b2bTechPageStyle + healthcarePageStyle + mediaEntertainmentPageStyle + retailPageStyle + partnersStyle + homepageFooterStyle + serviceHeroLabelStyle + processStyle + contactEmailStyle + agencyEmailStyle + brandStrategyResultsStyle + brandStrategyTestimonialsStyle + toneHeadlineStyle + brandIdentityHeadlineStyle + creativeWebDesignHeadlineStyle + webDevelopmentHeadlineStyle + wordPressCmsHeadlineStyle + seoGeoHeadlineStyle + copywritingHeadlineStyle + sitecareHeadlineStyle + leadcourtQuoteStyle + pilot88MockupStyle + leadcourtMockupStyle + interactHeroStyle + greenSquareBannersStyle + johnRuggieriVideoStyle + lazyImageLayoutStyle + '<base href="' + base + '">' + boot);
   html = html.replace(/<script[^>]*src="https:\/\/(?:www\.)?(?:googletagmanager\.com|vercel\.live)[^>]*><\/script>/g, '');
   return html;
   });
